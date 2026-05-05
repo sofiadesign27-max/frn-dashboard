@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Контроль РД — ФРН</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='8' width='3' height='16' fill='%232563eb'/%3E%3Crect x='13' y='8' width='3' height='16' fill='%232563eb'/%3E%3Crect x='20' y='8' width='6' height='3' fill='%232563eb'/%3E%3Crect x='20' y='14' width='6' height='3' fill='%232563eb'/%3E%3Crect x='20' y='20' width='6' height='3' fill='%232563eb'/%3E%3C/svg%3E"/>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px;scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+:root{
+  --bg:#f8fafc;--surface:#ffffff;--surface2:#f1f5f9;--border:#e2e8f0;
+  --text:#0f172a;--muted:#64748b;--faint:#94a3b8;
+  --primary:#2563eb;--primary-bg:#eff6ff;--primary-hover:#1d4ed8;
+  --success:#16a34a;--success-bg:#f0fdf4;
+  --warning:#d97706;--warning-bg:#fffbeb;
+  --danger:#dc2626;--danger-bg:#fef2f2;
+  --orange:#ea580c;--orange-bg:#fff7ed;
+  --radius:6px;--radius-lg:10px;
+  --shadow:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 4px 6px -1px rgba(0,0,0,.07),0 2px 4px -1px rgba(0,0,0,.05);
+  font-variant-numeric:tabular-nums lining-nums;
+}
+[data-theme="dark"]{
+  --bg:#0f172a;--surface:#1e293b;--surface2:#334155;--border:#334155;
+  --text:#f1f5f9;--muted:#94a3b8;--faint:#475569;
+  --primary:#3b82f6;--primary-bg:#1e3a5f;--primary-hover:#60a5fa;
+  --success:#22c55e;--success-bg:#052e16;
+  --warning:#f59e0b;--warning-bg:#451a03;
+  --danger:#f87171;--danger-bg:#450a0a;
+  --orange:#fb923c;--orange-bg:#431407;
+}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5}
+button{cursor:pointer;font:inherit;border:none;background:none}
+input,select{font:inherit}
+.topbar{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;height:52px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow)}
+.topbar-title{font-weight:700;font-size:15px;color:var(--text);display:flex;align-items:center;gap:8px}
+.topbar-title svg{color:var(--primary)}
+.topbar-spacer{flex:1}
+.topbar-actions{display:flex;align-items:center;gap:6px}
+.main{max-width:1600px;margin:0 auto;padding:20px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--radius);font-size:13px;font-weight:500;transition:all .15s;border:1px solid transparent;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-outline:hover{background:var(--surface2)}
+.btn-ghost{background:transparent;color:var(--muted)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-icon{padding:6px;border-radius:var(--radius);background:transparent;color:var(--muted)}
+.btn-icon:hover{background:var(--surface2);color:var(--text)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;box-shadow:var(--shadow)}
+.kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.kpi-value{font-size:26px;font-weight:700;line-height:1;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.kpi-sub{font-size:11px;color:var(--muted)}
+.kpi-card.success .kpi-value{color:var(--success)}
+.kpi-card.warning .kpi-value{color:var(--warning)}
+.kpi-card.danger .kpi-value{color:var(--danger)}
+.kpi-card.primary .kpi-value{color:var(--primary)}
+.kpi-card.orange .kpi-value{color:var(--orange)}
+.tabs{display:flex;gap:2px;background:var(--surface2);padding:3px;border-radius:var(--radius-lg);margin-bottom:16px;width:fit-content;flex-wrap:wrap}
+.tab{padding:6px 14px;border-radius:var(--radius);font-size:13px;font-weight:500;color:var(--muted);transition:all .15s;white-space:nowrap}
+.tab.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.tab:hover:not(.active){color:var(--text);background:rgba(0,0,0,.04)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+.table-wrap{overflow-x:auto;border-radius:var(--radius-lg);border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow)}
+.data-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.data-table th{background:var(--surface2);padding:9px 12px;text-align:left;font-weight:600;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;z-index:2}
+.data-table th:hover{color:var(--text)}
+.data-table th .sort-icon{opacity:.4;margin-left:3px;font-size:10px}
+.data-table th.sorted .sort-icon{opacity:1;color:var(--primary)}
+.data-table td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:var(--surface2)}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.badge-success{background:var(--success-bg);color:var(--success)}
+.badge-warning{background:var(--warning-bg);color:var(--warning)}
+.badge-danger{background:var(--danger-bg);color:var(--danger)}
+.badge-primary{background:var(--primary-bg);color:var(--primary)}
+.badge-orange{background:var(--orange-bg);color:var(--orange)}
+.badge-muted{background:var(--surface2);color:var(--muted)}
+.delta-neg{color:var(--danger);font-weight:600}
+.delta-pos{color:var(--success);font-weight:600}
+.delta-zero{color:var(--muted)}
+.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.filter-group{display:flex;align-items:center;gap:6px}
+.filter-label{font-size:12px;color:var(--muted);white-space:nowrap}
+.filter-select,.filter-input{padding:5px 10px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12.5px;height:30px}
+.filter-select:focus,.filter-input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+.config-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:20px;box-shadow:var(--shadow)}
+.config-panel-title{font-size:13px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;color:var(--text)}
+.config-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:12px}
+.config-field{display:flex;flex-direction:column;gap:4px}
+.config-field label{font-size:11.5px;font-weight:500;color:var(--muted)}
+.config-field input{padding:6px 10px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12.5px}
+.config-field input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+.config-actions{margin-top:12px;display:flex;gap:8px;align-items:center}
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius-lg);padding:20px;text-align:center;cursor:pointer;transition:all .2s;color:var(--muted);font-size:12.5px}
+.upload-zone:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-bg)}
+.upload-row{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.upload-item{flex:1;min-width:250px}
+.upload-item-label{font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.upload-status{font-size:11.5px;margin-top:4px;color:var(--muted)}
+.upload-status.loaded{color:var(--success)}
+.upload-status.error{color:var(--danger)}
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;margin-bottom:20px}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;box-shadow:var(--shadow)}
+.chart-card-title{font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:.04em}
+.chart-canvas-wrap{position:relative;height:200px}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.section-title{font-size:14px;font-weight:700;color:var(--text)}
+.toast-container{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 16px;box-shadow:var(--shadow-md);min-width:260px;max-width:380px;animation:toast-in .25s ease;font-size:13px}
+.toast.success{border-left:3px solid var(--success)}
+.toast.error{border-left:3px solid var(--danger)}
+.toast.info{border-left:3px solid var(--primary)}
+.toast-title{font-weight:600;margin-bottom:2px;color:var(--text)}
+.toast-body{color:var(--muted);font-size:12px}
+@keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.spinner{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.2);z-index:9000;align-items:center;justify-content:center}
+.loading-overlay.visible{display:flex}
+.loading-box{background:var(--surface);border-radius:var(--radius-lg);padding:24px 32px;text-align:center;box-shadow:var(--shadow-md);display:flex;flex-direction:column;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.loading-box .spinner{width:28px;height:28px;border-width:3px}
+.text-muted{color:var(--muted)}
+.text-sm{font-size:12px}
+.empty-state{text-align:center;padding:48px 20px;color:var(--muted)}
+.tag{display:inline-flex;align-items:center;padding:1px 7px;border-radius:20px;font-size:11px;font-weight:500;background:var(--surface2);color:var(--muted)}
+.sticky-col{position:sticky;left:0;background:var(--surface);z-index:2}
+.data-table tr:hover .sticky-col{background:var(--surface2)}
+.table-scroll{max-height:560px;overflow-y:auto}
+.table-scroll .data-table th{position:sticky;top:0;z-index:3}
+.note-box{font-size:12px;color:var(--muted);background:var(--primary-bg);padding:8px 12px;border-radius:var(--radius);border-left:3px solid var(--primary);margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <div id="loadingMsg">Загрузка данных...</div>
+  </div>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+<header class="topbar">
+  <div class="topbar-title">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    Контроль РД — ФРН
+  </div>
+  <span style="font-size:11.5px;color:var(--muted)" id="lastUpdated"></span>
+  <div class="topbar-spacer"></div>
+  <div class="topbar-actions">
+    <button class="btn btn-outline btn-sm" id="btnRefresh">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      Обновить
+    </button>
+    <button class="btn btn-outline btn-sm" id="btnConfig">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41"/></svg>
+      Настройки
+    </button>
+    <button class="btn-icon" id="btnTheme" aria-label="Сменить тему">
+      <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      <svg id="iconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+</header>
+<main class="main">
+<div class="config-panel" id="configPanel" style="display:none">
+  <div class="config-panel-title">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41"/></svg>
+    Настройки — источники данных SharePoint
+  </div>
+  <div class="note-box">Вставьте прямые ссылки на скачивание xlsx из SharePoint. В SharePoint: откройте файл → «...» → «Скопировать ссылку» или используйте ссылку с <code>?download=1</code>. Ссылки сохраняются в браузере. При открытии страницы данные восстанавливаются из кэша; кнопка «Обновить» перезагружает с SharePoint.</div>
+  <div class="config-grid">
+    <div class="config-field"><label>📊 PM Control (RD Control + Summary)</label><input type="url" id="urlPM" placeholder="https://company.sharepoint.com/...xlsx?download=1"/></div>
+    <div class="config-field"><label>📋 Замечания Этап 1</label><input type="url" id="urlE1" placeholder="https://company.sharepoint.com/...xlsx?download=1"/></div>
+    <div class="config-field"><label>📋 Замечания Этап 2</label><input type="url" id="urlE2" placeholder="https://company.sharepoint.com/...xlsx?download=1"/></div>
+    <div class="config-field"><label>⏰ Автообновление каждые N минут (0 = выкл)</label><input type="number" id="autoRefreshInterval" value="0" min="0" max="120" step="5"/></div>
+  </div>
+  <div class="config-actions">
+    <button class="btn btn-primary btn-sm" id="btnSaveConfig">Сохранить и загрузить</button>
+    <button class="btn btn-outline btn-sm" id="btnCancelConfig">Отмена</button>
+  </div>
+</div>
+<div class="config-panel" id="uploadPanel">
+  <div class="config-panel-title">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Загрузка файлов
+  </div>
+  <div class="upload-row">
+    <div class="upload-item">
+      <div class="upload-item-label">PM Control (.xlsx)</div>
+      <label class="upload-zone" for="filePM"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 4px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Нажмите или перетащите файл</label>
+      <input type="file" id="filePM" accept=".xlsx" style="display:none"/>
+      <div class="upload-status" id="statusPM">Файл не загружен</div>
+    </div>
+    <div class="upload-item">
+      <div class="upload-item-label">Замечания Этап 1 (.xlsx)</div>
+      <label class="upload-zone" for="fileE1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 4px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Нажмите или перетащите файл</label>
+      <input type="file" id="fileE1" accept=".xlsx" style="display:none"/>
+      <div class="upload-status" id="statusE1">Файл не загружен</div>
+    </div>
+    <div class="upload-item">
+      <div class="upload-item-label">Замечания Этап 2 (.xlsx)</div>
+      <label class="upload-zone" for="fileE2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 4px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Нажмите или перетащите файл</label>
+      <input type="file" id="fileE2" accept=".xlsx" style="display:none"/>
+      <div class="upload-status" id="statusE2">Файл не загружен</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button class="btn btn-sm" style="color:var(--danger);border:1px solid var(--danger);padding:4px 10px;font-size:12px;border-radius:var(--radius)" id="btnClearStorage">🗑 Очистить кэш</button>
+    <span style="font-size:11.5px;color:var(--muted)" id="cacheInfo"></span>
+  </div>
+</div>
+<div id="kpiSection" style="display:none"><div class="kpi-grid" id="kpiGrid"></div></div>
+<div id="mainContent" style="display:none">
+  <div class="tabs" id="mainTabs">
+    <button class="tab active" data-tab="rdcontrol">РД Контроль</button>
+    <button class="tab" data-tab="summary">Сводная</button>
+    <button class="tab" data-tab="issues1">Замечания Э1</button>
+    <button class="tab" data-tab="issues2">Замечания Э2</button>
+    <button class="tab" data-tab="charts">📊 Графики</button>
+  </div>
+  <div class="tab-panel active" id="tab-rdcontrol">
+    <div class="section-header">
+      <div class="section-title">РД Контроль <span id="rdTotalBadge" class="tag"></span></div>
+      <button class="btn btn-outline btn-sm" id="btnExportRD">⬇ CSV</button>
+    </div>
+    <div class="filters">
+      <div class="filter-group"><span class="filter-label">Этап:</span><select class="filter-select" id="rdFilterEtap"><option value="">Все</option></select></div>
+      <div class="filter-group"><span class="filter-label">Итерация:</span><select class="filter-select" id="rdFilterIter"><option value="">Все</option></select></div>
+      <div class="filter-group"><span class="filter-label">Статус:</span><select class="filter-select" id="rdFilterStatus"><option value="">Все</option></select></div>
+      <div class="filter-group"><input class="filter-input" id="rdSearch" placeholder="Поиск по комплекту..." style="width:220px"/></div>
+    </div>
+    <div class="table-wrap"><div class="table-scroll"><table class="data-table" id="rdTable"><thead><tr>
+      <th class="sticky-col" data-col="komplekt">Комплект<span class="sort-icon">↕</span></th>
+      <th data-col="iteration">Ит.<span class="sort-icon">↕</span></th>
+      <th data-col="etap">ЭТАП<span class="sort-icon">↕</span></th>
+      <th data-col="planVydachi">План выд.<span class="sort-icon">↕</span></th>
+      <th data-col="faktVydachi">Факт выд.<span class="sort-icon">↕</span></th>
+      <th data-col="deltaVydacha">Δ выд.<span class="sort-icon">↕</span></th>
+      <th data-col="deadlineProverki">Дедлайн пров.<span class="sort-icon">↕</span></th>
+      <th data-col="faktOkProverki">Факт оконч.<span class="sort-icon">↕</span></th>
+      <th data-col="planDorabotki">План дораб.<span class="sort-icon">↕</span></th>
+      <th data-col="deltaZakazchika">Δ заказч.<span class="sort-icon">↕</span></th>
+      <th data-col="status">Статус<span class="sort-icon">↕</span></th>
+      <th data-col="dataVPR">Дата ВПР<span class="sort-icon">↕</span></th>
+      <th data-col="comment">Комментарий</th>
+    </tr></thead><tbody id="rdTableBody"></tbody></table></div></div>
+  </div>
+  <div class="tab-panel" id="tab-summary">
+    <div class="section-header">
+      <div class="section-title">Сводная <span id="sumTotalBadge" class="tag"></span></div>
+      <button class="btn btn-outline btn-sm" id="btnExportSum">⬇ CSV</button>
+    </div>
+    <div class="filters">
+      <div class="filter-group"><span class="filter-label">Этап:</span><select class="filter-select" id="sumFilterEtap"><option value="">Все</option></select></div>
+      <div class="filter-group"><input class="filter-input" id="sumSearch" placeholder="Поиск..." style="width:220px"/></div>
+    </div>
+    <div class="table-wrap"><div class="table-scroll"><table class="data-table" id="sumTable"><thead><tr>
+      <th class="sticky-col" data-col="komplekt">Комплект<span class="sort-icon">↕</span></th>
+      <th data-col="etap">ЭТАП<span class="sort-icon">↕</span></th>
+      <th data-col="planVPR">План ВПР<span class="sort-icon">↕</span></th>
+      <th data-col="sumDeltaZakazchika">ΣΔ заказч.<span class="sort-icon">↕</span></th>
+      <th data-col="sumDeltaIspolnitelya">ΣΔ исполн.<span class="sort-icon">↕</span></th>
+      <th data-col="faktVPR">Факт ВПР<span class="sort-icon">↕</span></th>
+      <th data-col="prognozVPR">Прогноз ВПР<span class="sort-icon">↕</span></th>
+      <th data-col="rezervRisk">Резерв/Риск<span class="sort-icon">↕</span></th>
+      <th data-col="stoimost">Стоимость<span class="sort-icon">↕</span></th>
+      <th data-col="risk01">Риск 0,1%<span class="sort-icon">↕</span></th>
+      <th data-col="risk05">Риск 0,5%<span class="sort-icon">↕</span></th>
+    </tr></thead><tbody id="sumTableBody"></tbody></table></div></div>
+  </div>
+  <div class="tab-panel" id="tab-issues1">
+    <div class="section-header">
+      <div class="section-title">Замечания — Этап 1 <span id="e1TotalBadge" class="tag"></span></div>
+      <button class="btn btn-outline btn-sm" id="btnExportE1">⬇ CSV</button>
+    </div>
+    <div class="filters">
+      <div class="filter-group"><span class="filter-label">Статус:</span><select class="filter-select" id="e1FilterStatus"><option value="">Все</option></select></div>
+      <div class="filter-group"><span class="filter-label">Том:</span><select class="filter-select" id="e1FilterTom"><option value="">Все</option></select></div>
+      <div class="filter-group"><input class="filter-input" id="e1Search" placeholder="Поиск..." style="width:220px"/></div>
+    </div>
+    <div class="table-wrap"><div class="table-scroll"><table class="data-table" id="e1Table"><thead><tr>
+      <th data-col="num">#<span class="sort-icon">↕</span></th>
+      <th data-col="title">Название<span class="sort-icon">↕</span></th>
+      <th data-col="status">Статус<span class="sort-icon">↕</span></th>
+      <th data-col="tom">Том<span class="sort-icon">↕</span></th>
+      <th data-col="responsible">Ответственный<span class="sort-icon">↕</span></th>
+      <th data-col="dateChanged">Дата изм.<span class="sort-icon">↕</span></th>
+      <th data-col="identifier">Идентификатор</th>
+      <th data-col="description">Описание</th>
+    </tr></thead><tbody id="e1TableBody"></tbody></table></div></div>
+  </div>
+  <div class="tab-panel" id="tab-issues2">
+    <div class="section-header">
+      <div class="section-title">Замечания — Этап 2 <span id="e2TotalBadge" class="tag"></span></div>
+      <button class="btn btn-outline btn-sm" id="btnExportE2">⬇ CSV</button>
+    </div>
+    <div class="filters">
+      <div class="filter-group"><span class="filter-label">Статус:</span><select class="filter-select" id="e2FilterStatus"><option value="">Все</option></select></div>
+      <div class="filter-group"><span class="filter-label">Том:</span><select class="filter-select" id="e2FilterTom"><option value="">Все</option></select></div>
+      <div class="filter-group"><input class="filter-input" id="e2Search" placeholder="Поиск..." style="width:220px"/></div>
+    </div>
+    <div class="table-wrap"><div class="table-scroll"><table class="data-table" id="e2Table"><thead><tr>
+      <th data-col="num">#<span class="sort-icon">↕</span></th>
+      <th data-col="title">Название<span class="sort-icon">↕</span></th>
+      <th data-col="status">Статус<span class="sort-icon">↕</span></th>
+      <th data-col="tom">Том<span class="sort-icon">↕</span></th>
+      <th data-col="responsible">Ответственный<span class="sort-icon">↕</span></th>
+      <th data-col="dateChanged">Дата изм.<span class="sort-icon">↕</span></th>
+      <th data-col="identifier">Идентификатор</th>
+      <th data-col="description">Описание</th>
+    </tr></thead><tbody id="e2TableBody"></tbody></table></div></div>
+  </div>
+  <div class="tab-panel" id="tab-charts">
+    <div id="chartsGrid" class="charts-grid"></div>
+  </div>
+</div>
+</main>
+<script>
+const state={rdData:[],sumData:[],issuesE1:[],issuesE2:[],rdSort:{col:'komplekt',dir:1},sumSort:{col:'komplekt',dir:1},e1Sort:{col:'num',dir:-1},e2Sort:{col:'num',dir:-1},autoRefreshTimer:null};
+const DB_NAME='frn-dashboard-v2',DB_VERSION=1;let db=null;
+function openDB(){return new Promise((res,rej)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains('files'))d.createObjectStore('files');if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta')};req.onsuccess=e=>{db=e.target.result;res(db)};req.onerror=()=>rej(req.error)})}
+function dbPut(store,key,val){return new Promise((res,rej)=>{const tx=db.transaction(store,'readwrite');const req=tx.objectStore(store).put(val,key);req.onsuccess=()=>res();req.onerror=()=>rej(req.error)})}
+function dbGet(store,key){return new Promise((res,rej)=>{const tx=db.transaction(store,'readonly');const req=tx.objectStore(store).get(key);req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error)})}
+function dbDel(store,key){return new Promise((res,rej)=>{const tx=db.transaction(store,'readwrite');const req=tx.objectStore(store).delete(key);req.onsuccess=()=>res();req.onerror=()=>rej(req.error)})}
+async function saveFile(key,ab,name){await dbPut('files',key,ab);await dbPut('meta',key+'_name',name);await dbPut('meta',key+'_ts',new Date().toISOString())}
+async function loadFile(key){const buf=await dbGet('files',key);const name=await dbGet('meta',key+'_name');const ts=await dbGet('meta',key+'_ts');return buf?{buffer:buf,name:name||key,ts}:null}
+function parsePM(ab){const wb=XLSX.read(new Uint8Array(ab),{cellDates:true,type:'array'});const rdS=wb.Sheets['RD Control'],sumS=wb.Sheets['Summary'];if(!rdS||!sumS)throw new Error('Нет листов RD Control или Summary');const fD=v=>{if(!v)return null;if(v instanceof Date)return isNaN(v.getTime())?null:v;const d=new Date(v);return isNaN(d.getTime())?null:d};const fN=v=>v===null||v===undefined||v===''?null:Number(v);const fS=v=>v===null||v===undefined?'':String(v).trim();const rdR=XLSX.utils.sheet_to_json(rdS,{defval:null});const sumR=XLSX.utils.sheet_to_json(sumS,{defval:null});const rdData=rdR.filter(r=>fS(r['Комплект'])).map((r,i)=>({id:i,komplekt:fS(r['Комплект']),iteration:fN(r['Итерация']),etap:fS(r['ЭТАП']),planVydachi:fD(r['План выдачи']),faktVydachi:fD(r['Факт выдачи']),deltaVydacha:fN(r['Δ выдача, РД']),deadlineProverki:fD(r['Дедлайн проверки (-10 РД)']),faktOkProverki:fD(r['Факт окончания проверки']),planDorabotki:fD(r['План доработки (+5 РД)']),deltaZakazchika:fN(r['Δ заказчика, РД']),status:fS(r['У заказчика']),dataVPR:fD(r['Дата ВПР']),comment:fS(r['Комментарий'])}));const sumData=sumR.filter(r=>fS(r['Комплект'])).map((r,i)=>({id:i,komplekt:fS(r['Комплект']),etap:fS(r['ЭТАП']),planVPR:fD(r['План ВПР']),sumDeltaZakazchika:fN(r['ΣΔ заказчика']),sumDeltaIspolnitelya:fN(r['ΣΔ исполнителя']),faktVPR:fD(r['Факт ВПР']),prognozVPR:fD(r['Прогноз ВПР']),rezervRisk:fN(r['Резерв/Риск']),stoimost:fN(r['Стоимость']),risk01:fN(r['Риск 0,1%']),risk05:fN(r['Риск 0,5%'])}));return{rdData,sumData}}
+function parseIssues(ab,etap){const wb=XLSX.read(new Uint8Array(ab),{cellDates:false,type:'array'});const sheet=wb.Sheets[wb.SheetNames[0]];const raw=XLSX.utils.sheet_to_json(sheet,{defval:null});return raw.filter(r=>r['#']||r['Название']).map((r,i)=>({id:i,num:r['#']?String(r['#']):String(i+1),etap,title:(r['Название']||'').toString().trim(),type:(r['Тип']||'').toString().trim(),status:(r['Статус']||'').toString().trim(),description:(r['Описание']||'').toString().trim(),issuer:(r['Кем выдано']||'').toString().trim(),responsible:(r['Ответственный']||'').toString().trim(),dateReceived:(r['Дата получения']||'').toString().trim(),dateChanged:(r['Дата изменения']||'').toString().trim(),dateIssued:(r['Дата выдачи']||'').toString().trim(),path:(r['Путь']||'').toString().trim(),file:(r['Файл']||'').toString().trim(),version:(r['Версия']||'').toString().trim(),identifier:(r['Идентификатор']||'').toString().trim(),tom:(r['Том']||'').toString().trim(),dateEliminated:(r['Дата устранения']||'').toString().trim()}))}
+function initTheme(){const saved=localStorage.getItem('frn-theme')||'light';setTheme(saved)}
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('frn-theme',t);document.getElementById('iconSun').style.display=t==='dark'?'block':'none';document.getElementById('iconMoon').style.display=t==='dark'?'none':'block'}
+document.getElementById('btnTheme').addEventListener('click',()=>{const cur=document.documentElement.getAttribute('data-theme');setTheme(cur==='dark'?'light':'dark')});
+function toast(title,body,type='info',dur=3500){const el=document.createElement('div');el.className=`toast ${type}`;el.innerHTML=`<div class="toast-title">${title}</div>${body?`<div class="toast-body">${body}</div>`:''}`;document.getElementById('toastContainer').appendChild(el);setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .3s';setTimeout(()=>el.remove(),300)},dur)}
+function showLoading(msg='Загрузка...'){document.getElementById('loadingMsg').textContent=msg;document.getElementById('loadingOverlay').classList.add('visible')}
+function hideLoading(){document.getElementById('loadingOverlay').classList.remove('visible')}
+function loadConfig(){return JSON.parse(localStorage.getItem('frn-config')||'{}')}
+function saveConfig(cfg){localStorage.setItem('frn-config',JSON.stringify(cfg))}
+document.getElementById('btnConfig').addEventListener('click',()=>{const p=document.getElementById('configPanel');const v=p.style.display!=='none';p.style.display=v?'none':'block';if(!v){const cfg=loadConfig();document.getElementById('urlPM').value=cfg.urlPM||'';document.getElementById('urlE1').value=cfg.urlE1||'';document.getElementById('urlE2').value=cfg.urlE2||'';document.getElementById('autoRefreshInterval').value=cfg.autoRefreshInterval||0}});
+document.getElementById('btnCancelConfig').addEventListener('click',()=>{document.getElementById('configPanel').style.display='none'});
+document.getElementById('btnSaveConfig').addEventListener('click',async()=>{const cfg={urlPM:document.getElementById('urlPM').value.trim(),urlE1:document.getElementById('urlE1').value.trim(),urlE2:document.getElementById('urlE2').value.trim(),autoRefreshInterval:parseInt(document.getElementById('autoRefreshInterval').value)||0};saveConfig(cfg);document.getElementById('configPanel').style.display='none';setupAutoRefresh(cfg.autoRefreshInterval);await loadFromSharePoint(cfg)});
+async function fetchXlsx(url,label){const resp=await fetch(url,{mode:'cors'});if(!resp.ok)throw new Error(`HTTP ${resp.status} при загрузке ${label}`);return await resp.arrayBuffer()}
+async function loadFromSharePoint(cfg){if(!cfg.urlPM&&!cfg.urlE1&&!cfg.urlE2){toast('Нет ссылок','Укажите ссылки SharePoint в настройках','info');return}showLoading('Загрузка из SharePoint...');let ok=0;try{if(cfg.urlPM){try{document.getElementById('loadingMsg').textContent='Загрузка PM Control...';const buf=await fetchXlsx(cfg.urlPM,'PM Control');await saveFile('pm',buf,'PM_control.xlsx');const{rdData,sumData}=parsePM(buf);state.rdData=rdData;state.sumData=sumData;updateFileStatus('statusPM','PM_control.xlsx',rdData.length);ok++}catch(e){toast('Ошибка PM Control',e.message,'error')}}if(cfg.urlE1){try{document.getElementById('loadingMsg').textContent='Загрузка Замечания Э1...';const buf=await fetchXlsx(cfg.urlE1,'Issues E1');await saveFile('e1',buf,'Issues_E1.xlsx');state.issuesE1=parseIssues(buf,'E1');updateFileStatus('statusE1','Issues_E1.xlsx',state.issuesE1.length);ok++}catch(e){toast('Ошибка Замечания Э1',e.message,'error')}}if(cfg.urlE2){try{document.getElementById('loadingMsg').textContent='Загрузка Замечания Э2...';const buf=await fetchXlsx(cfg.urlE2,'Issues E2');await saveFile('e2',buf,'Issues_E2.xlsx');state.issuesE2=parseIssues(buf,'E2');updateFileStatus('statusE2','Issues_E2.xlsx',state.issuesE2.length);ok++}catch(e){toast('Ошибка Замечания Э2',e.message,'error')}}if(ok>0){renderAll();toast('Данные обновлены',`Загружено: ${ok} файл(а)`, 'success');await dbPut('meta','lastUpdated',new Date().toISOString());updateLastUpdated()}}finally{hideLoading()}}
+document.getElementById('btnRefresh').addEventListener('click',async()=>{const cfg=loadConfig();if(cfg.urlPM||cfg.urlE1||cfg.urlE2)await loadFromSharePoint(cfg);else toast('Нет ссылок SharePoint','Укажите ссылки в настройках','info')});
+function setupAutoRefresh(minutes){if(state.autoRefreshTimer)clearInterval(state.autoRefreshTimer);if(minutes>0)state.autoRefreshTimer=setInterval(()=>loadFromSharePoint(loadConfig()),minutes*60*1000)}
+function setupFileInput(inputId,statusId,key,parseFn){const input=document.getElementById(inputId);input.addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;showLoading(`Загрузка ${file.name}...`);try{const buf=await file.arrayBuffer();const data=parseFn(buf);await saveFile(key,buf,file.name);if(key==='pm'){state.rdData=data.rdData;state.sumData=data.sumData;updateFileStatus(statusId,file.name,data.rdData.length)}else{if(key==='e1')state.issuesE1=data;else state.issuesE2=data;updateFileStatus(statusId,file.name,data.length)}await dbPut('meta','lastUpdated',new Date().toISOString());updateLastUpdated();renderAll();toast('Файл загружен',file.name,'success')}catch(e){document.getElementById(statusId).textContent='❌ '+e.message;document.getElementById(statusId).className='upload-status error';toast('Ошибка',e.message,'error')}finally{hideLoading()}})}
+function updateFileStatus(id,name,count){const el=document.getElementById(id);el.textContent=`✓ ${name} (${count} стр.)`;el.className='upload-status loaded'}
+setupFileInput('filePM','statusPM','pm',parsePM);
+setupFileInput('fileE1','statusE1','e1',buf=>parseIssues(buf,'E1'));
+setupFileInput('fileE2','statusE2','e2',buf=>parseIssues(buf,'E2'));
+async function loadFromCache(){let loaded=false;showLoading('Восстановление из кэша...');try{const pm=await loadFile('pm');if(pm){const{rdData,sumData}=parsePM(pm.buffer);state.rdData=rdData;state.sumData=sumData;updateFileStatus('statusPM',pm.name,rdData.length);loaded=true}const e1=await loadFile('e1');if(e1){state.issuesE1=parseIssues(e1.buffer,'E1');updateFileStatus('statusE1',e1.name,state.issuesE1.length);loaded=true}const e2=await loadFile('e2');if(e2){state.issuesE2=parseIssues(e2.buffer,'E2');updateFileStatus('statusE2',e2.name,state.issuesE2.length);loaded=true}if(loaded)renderAll();updateLastUpdated();updateCacheInfo()}catch(e){console.error(e)}finally{hideLoading()}}
+async function updateLastUpdated(){const ts=await dbGet('meta','lastUpdated');if(ts)document.getElementById('lastUpdated').textContent='Обновлено: '+new Date(ts).toLocaleString('ru-RU')}
+async function updateCacheInfo(){const pm=await dbGet('meta','pm_ts');document.getElementById('cacheInfo').textContent=pm?'Кэш: '+new Date(pm).toLocaleDateString('ru-RU'):'Кэш пуст'}
+document.getElementById('btnClearStorage').addEventListener('click',async()=>{for(const k of['pm','e1','e2']){await dbDel('files',k);await dbDel('meta',k+'_ts');await dbDel('meta',k+'_name')}await dbDel('meta','lastUpdated');state.rdData=[];state.sumData=[];state.issuesE1=[];state.issuesE2=[];['statusPM','statusE1','statusE2'].forEach(id=>{document.getElementById(id).textContent='Файл не загружен';document.getElementById(id).className='upload-status'});document.getElementById('lastUpdated').textContent='';document.getElementById('cacheInfo').textContent='Кэш пуст';renderAll();toast('Кэш очищен','','info')});
+function fmtDate(d){if(!d)return'—';if(!(d instanceof Date))d=new Date(d);if(isNaN(d.getTime()))return'—';return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit'})}
+function fmtNum(v,dig=0){if(v===null||v===undefined)return'—';return Number(v).toLocaleString('ru-RU',{minimumFractionDigits:dig,maximumFractionDigits:dig})}
+function deltaCell(v){if(v===null||v===undefined)return'<span class="delta-zero">—</span>';const n=Number(v);if(n<0)return`<span class="delta-neg">${n}</span>`;if(n>0)return`<span class="delta-pos">+${n}</span>`;return'<span class="delta-zero">0</span>'}
+function statusBadge(s){const m={'ВПР':'badge-success','У заказчика':'badge-orange','У нас':'badge-primary','Fail':'badge-danger','Открыто':'badge-danger','В работе':'badge-warning','На проверке':'badge-primary','Не принято':'badge-orange'};return`<span class="badge ${m[s]||'badge-muted'}">${s||'—'}</span>`}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function sortData(data,sortState){const{col,dir}=sortState;return[...data].sort((a,b)=>{let av=a[col],bv=b[col];if(av instanceof Date&&bv instanceof Date)return dir*(av-bv);if(av instanceof Date)return dir;if(bv instanceof Date)return-dir;if(av===null||av===undefined)return 1;if(bv===null||bv===undefined)return-1;if(typeof av==='number'&&typeof bv==='number')return dir*(av-bv);return dir*String(av).localeCompare(String(bv),'ru')})}
+function setupSort(tableId,sortState,renderFn){document.getElementById(tableId).querySelectorAll('th[data-col]').forEach(th=>{th.addEventListener('click',()=>{const col=th.dataset.col;if(sortState.col===col)sortState.dir*=-1;else{sortState.col=col;sortState.dir=1}document.getElementById(tableId).querySelectorAll('th').forEach(h=>{h.classList.remove('sorted');const ic=h.querySelector('.sort-icon');if(ic)ic.textContent='↕'});th.classList.add('sorted');const ic=th.querySelector('.sort-icon');if(ic)ic.textContent=sortState.dir===1?'↑':'↓';renderFn()})})}
+function getRdFiltered(){const etap=document.getElementById('rdFilterEtap').value,iter=document.getElementById('rdFilterIter').value,status=document.getElementById('rdFilterStatus').value,search=document.getElementById('rdSearch').value.toLowerCase();return sortData(state.rdData,state.rdSort).filter(r=>(!etap||r.etap===etap)&&(!iter||String(r.iteration)===iter)&&(!status||r.status===status)&&(!search||r.komplekt.toLowerCase().includes(search)))}
+function renderRdTable(){const data=getRdFiltered();document.getElementById('rdTotalBadge').textContent=`${data.length} из ${state.rdData.length}`;const tb=document.getElementById('rdTableBody');if(!data.length){tb.innerHTML='<tr><td colspan="13" style="padding:40px;text-align:center;color:var(--muted)">Нет данных</td></tr>';return}tb.innerHTML=data.map(r=>`<tr><td class="sticky-col" style="font-weight:500;max-width:260px" title="${esc(r.komplekt)}">${esc(r.komplekt)}</td><td style="text-align:center">${r.iteration??'—'}</td><td><span class="tag">${esc(r.etap)}</span></td><td>${fmtDate(r.planVydachi)}</td><td>${fmtDate(r.faktVydachi)}</td><td style="text-align:right">${deltaCell(r.deltaVydacha)}</td><td>${fmtDate(r.deadlineProverki)}</td><td>${fmtDate(r.faktOkProverki)}</td><td>${fmtDate(r.planDorabotki)}</td><td style="text-align:right">${deltaCell(r.deltaZakazchika)}</td><td>${statusBadge(r.status)}</td><td>${fmtDate(r.dataVPR)}</td><td style="max-width:180px;color:var(--muted);font-size:11.5px" title="${esc(r.comment)}">${esc(r.comment)||'—'}</td></tr>`).join('')}
+function getSumFiltered(){const etap=document.getElementById('sumFilterEtap').value,search=document.getElementById('sumSearch').value.toLowerCase();return sortData(state.sumData,state.sumSort).filter(r=>(!etap||r.etap===etap)&&(!search||r.komplekt.toLowerCase().includes(search)))}
+function renderSumTable(){const data=getSumFiltered();document.getElementById('sumTotalBadge').textContent=`${data.length} из ${state.sumData.length}`;const tb=document.getElementById('sumTableBody');if(!data.length){tb.innerHTML='<tr><td colspan="11" style="padding:40px;text-align:center;color:var(--muted)">Нет данных</td></tr>';return}tb.innerHTML=data.map(r=>`<tr><td class="sticky-col" style="font-weight:500;max-width:240px" title="${esc(r.komplekt)}">${esc(r.komplekt)}</td><td><span class="tag">${esc(r.etap)}</span></td><td>${fmtDate(r.planVPR)}</td><td style="text-align:right">${deltaCell(r.sumDeltaZakazchika)}</td><td style="text-align:right">${deltaCell(r.sumDeltaIspolnitelya)}</td><td>${fmtDate(r.faktVPR)}</td><td>${fmtDate(r.prognozVPR)}</td><td style="text-align:right">${r.rezervRisk!==null?fmtNum(r.rezervRisk):'—'}</td><td style="text-align:right">${r.stoimost!==null?fmtNum(r.stoimost):'—'}</td><td style="text-align:right">${r.risk01!==null?fmtNum(r.risk01):'—'}</td><td style="text-align:right;font-weight:500;color:${r.risk05>0?'var(--danger)':'var(--muted)'}">${r.risk05!==null?fmtNum(r.risk05):'—'}</td></tr>`).join('')}
+function getIssuesFiltered(data,statusId,tomId,searchId){const status=document.getElementById(statusId).value,tom=document.getElementById(tomId).value,search=document.getElementById(searchId).value.toLowerCase();const srt=statusId==='e1FilterStatus'?state.e1Sort:state.e2Sort;return sortData(data,srt).filter(r=>(!status||r.status===status)&&(!tom||r.tom===tom)&&(!search||r.title.toLowerCase().includes(search)||r.description.toLowerCase().includes(search)||r.num.toLowerCase().includes(search)))}
+function renderIssuesTable(tbodyId,data,badgeId,totalLen){document.getElementById(badgeId).textContent=`${data.length} из ${totalLen}`;const tb=document.getElementById(tbodyId);if(!data.length){tb.innerHTML='<tr><td colspan="8" style="padding:40px;text-align:center;color:var(--muted)">Нет данных</td></tr>';return}tb.innerHTML=data.map(r=>`<tr><td style="font-size:11.5px;color:var(--muted)">${esc(r.num)}</td><td style="font-weight:500;max-width:200px" title="${esc(r.title)}">${esc(r.title)}</td><td>${statusBadge(r.status)}</td><td style="max-width:160px;font-size:11.5px;color:var(--muted)" title="${esc(r.tom)}">${esc(r.tom)||'—'}</td><td style="font-size:11.5px">${esc(r.responsible)||'—'}</td><td style="font-size:11.5px;white-space:nowrap">${esc(r.dateChanged)||'—'}</td><td style="max-width:180px;font-size:11px;color:var(--muted)" title="${esc(r.identifier)}">${esc(r.identifier)||'—'}</td><td style="max-width:240px;font-size:11.5px;color:var(--muted)" title="${esc(r.description)}">${esc(r.description)||'—'}</td></tr>`).join('')}
+function renderE1Table(){renderIssuesTable('e1TableBody',getIssuesFiltered(state.issuesE1,'e1FilterStatus','e1FilterTom','e1Search'),'e1TotalBadge',state.issuesE1.length)}
+function renderE2Table(){renderIssuesTable('e2TableBody',getIssuesFiltered(state.issuesE2,'e2FilterStatus','e2FilterTom','e2Search'),'e2TotalBadge',state.issuesE2.length)}
+function renderKPI(){const rd=state.rdData,sum=state.sumData,e1=state.issuesE1,e2=state.issuesE2;if(!rd.length&&!sum.length){document.getElementById('kpiSection').style.display='none';return}document.getElementById('kpiSection').style.display='block';const total=rd.length,vpr=rd.filter(r=>r.status==='ВПР').length,uZak=rd.filter(r=>r.status==='У заказчика').length,uNas=rd.filter(r=>r.status==='У нас').length,fail=rd.filter(r=>r.status==='Fail').length,totalRisk05=sum.reduce((a,r)=>a+(r.risk05||0),0),totalCost=sum.reduce((a,r)=>a+(r.stoimost||0),0),issOpen=e1.filter(r=>r.status==='Открыто').length+e2.filter(r=>r.status==='Открыто').length,issTotal=e1.length+e2.length;const kpis=[{label:'Всего комплектов',value:total,sub:'RD Control',cls:'primary'},{label:'ВПР',value:vpr,sub:`${total?((vpr/total)*100).toFixed(0):0}% завершено`,cls:'success'},{label:'У заказчика',value:uZak,sub:'На проверке',cls:'orange'},{label:'У нас',value:uNas,sub:'В работе',cls:'primary'},{label:'Нарушение срока',value:fail,sub:'Fail',cls:'danger'},{label:'Риск 0,5%',value:fmtNum(totalRisk05),sub:'руб.',cls:totalRisk05>0?'danger':'success'},{label:'Стоимость РД',value:fmtNum(totalCost),sub:'руб.',cls:''},{label:'Замечаний открыто',value:issOpen,sub:`из ${issTotal} всего`,cls:issOpen>50?'warning':'success'}];document.getElementById('kpiGrid').innerHTML=kpis.map(k=>`<div class="kpi-card ${k.cls}"><div class="kpi-label">${k.label}</div><div class="kpi-value">${k.value}</div><div class="kpi-sub">${k.sub}</div></div>`).join('')}
+let chartsRendered=false;
+function renderCharts(){const grid=document.getElementById('chartsGrid');grid.innerHTML=`<div class="chart-card"><div class="chart-card-title">Статусы РД</div><div class="chart-canvas-wrap"><canvas id="chartStatus"></canvas></div></div><div class="chart-card"><div class="chart-card-title">По этапам</div><div class="chart-canvas-wrap"><canvas id="chartEtap"></canvas></div></div><div class="chart-card"><div class="chart-card-title">Замечания Э1 по статусу</div><div class="chart-canvas-wrap"><canvas id="chartE1"></canvas></div></div><div class="chart-card"><div class="chart-card-title">Замечания Э2 по статусу</div><div class="chart-canvas-wrap"><canvas id="chartE2"></canvas></div></div>`;const isDark=document.documentElement.getAttribute('data-theme')==='dark';Chart.defaults.color=isDark?'#94a3b8':'#64748b';const statusCts={},etapCts={};state.rdData.forEach(r=>{statusCts[r.status]=(statusCts[r.status]||0)+1;etapCts[r.etap]=(etapCts[r.etap]||0)+1});const sc={'ВПР':'#16a34a','У заказчика':'#ea580c','У нас':'#2563eb','Fail':'#dc2626'};const ec=['#2563eb','#7c3aed','#ea580c','#16a34a','#0891b2'];const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}}};const bdCol=isDark?'#1e293b':'#fff';new Chart(document.getElementById('chartStatus'),{type:'doughnut',data:{labels:Object.keys(statusCts),datasets:[{data:Object.values(statusCts),backgroundColor:Object.keys(statusCts).map(k=>sc[k]||'#94a3b8'),borderWidth:2,borderColor:bdCol}]},options:opts});new Chart(document.getElementById('chartEtap'),{type:'bar',data:{labels:Object.keys(etapCts),datasets:[{data:Object.values(etapCts),backgroundColor:ec,borderRadius:4}]},options:{...opts,plugins:{...opts.plugins,legend:{display:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true}}}});const ic={'Открыто':'#dc2626','На проверке':'#2563eb','Не принято':'#ea580c','В работе':'#d97706','Закрыто':'#16a34a'};const e1s={};state.issuesE1.forEach(r=>{e1s[r.status]=(e1s[r.status]||0)+1});const e2s={};state.issuesE2.forEach(r=>{e2s[r.status]=(e2s[r.status]||0)+1});if(state.issuesE1.length)new Chart(document.getElementById('chartE1'),{type:'doughnut',data:{labels:Object.keys(e1s),datasets:[{data:Object.values(e1s),backgroundColor:Object.keys(e1s).map(k=>ic[k]||'#94a3b8'),borderWidth:2,borderColor:bdCol}]},options:opts});else document.getElementById('chartE1').parentElement.innerHTML='<div style="padding:60px;text-align:center;color:var(--muted);font-size:12px">Нет данных Э1</div>';if(state.issuesE2.length)new Chart(document.getElementById('chartE2'),{type:'doughnut',data:{labels:Object.keys(e2s),datasets:[{data:Object.values(e2s),backgroundColor:Object.keys(e2s).map(k=>ic[k]||'#94a3b8'),borderWidth:2,borderColor:bdCol}]},options:opts});else document.getElementById('chartE2').parentElement.innerHTML='<div style="padding:60px;text-align:center;color:var(--muted);font-size:12px">Нет данных Э2</div>'}
+function populateFilters(){const etaps=[...new Set(state.rdData.map(r=>r.etap).filter(Boolean))].sort();const iters=[...new Set(state.rdData.map(r=>r.iteration).filter(v=>v!==null))].sort((a,b)=>a-b);const statuses=[...new Set(state.rdData.map(r=>r.status).filter(Boolean))].sort();populateSelect('rdFilterEtap',etaps);populateSelect('rdFilterIter',iters);populateSelect('rdFilterStatus',statuses);populateSelect('sumFilterEtap',[...new Set(state.sumData.map(r=>r.etap).filter(Boolean))].sort());populateSelect('e1FilterStatus',[...new Set(state.issuesE1.map(r=>r.status).filter(Boolean))].sort());populateSelect('e1FilterTom',[...new Set(state.issuesE1.map(r=>r.tom).filter(Boolean))].sort());populateSelect('e2FilterStatus',[...new Set(state.issuesE2.map(r=>r.status).filter(Boolean))].sort());populateSelect('e2FilterTom',[...new Set(state.issuesE2.map(r=>r.tom).filter(Boolean))].sort())}
+function populateSelect(id,vals){const sel=document.getElementById(id);const cur=sel.value;sel.innerHTML='<option value="">Все</option>'+vals.map(v=>`<option value="${esc(String(v))}">${esc(String(v))}</option>`).join('');if(cur&&vals.includes(cur))sel.value=cur}
+function exportCSV(data,cols,filename){const hdr=cols.map(c=>c.label).join(',');const rows=data.map(r=>cols.map(c=>JSON.stringify(String(c.get(r)??''))).join(','));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[hdr,...rows].join('\n')],{type:'text/csv;charset=utf-8'}));a.download=filename;a.click()}
+document.getElementById('btnExportRD').addEventListener('click',()=>exportCSV(getRdFiltered(),[{label:'Комплект',get:r=>r.komplekt},{label:'Итерация',get:r=>r.iteration},{label:'ЭТАП',get:r=>r.etap},{label:'План выд.',get:r=>fmtDate(r.planVydachi)},{label:'Факт выд.',get:r=>fmtDate(r.faktVydachi)},{label:'Δ выд.',get:r=>r.deltaVydacha},{label:'Дедлайн пров.',get:r=>fmtDate(r.deadlineProverki)},{label:'Факт оконч.',get:r=>fmtDate(r.faktOkProverki)},{label:'План дораб.',get:r=>fmtDate(r.planDorabotki)},{label:'Δ заказч.',get:r=>r.deltaZakazchika},{label:'Статус',get:r=>r.status},{label:'Дата ВПР',get:r=>fmtDate(r.dataVPR)},{label:'Комментарий',get:r=>r.comment}],'RD_Control.csv'));
+document.getElementById('btnExportSum').addEventListener('click',()=>exportCSV(getSumFiltered(),[{label:'Комплект',get:r=>r.komplekt},{label:'ЭТАП',get:r=>r.etap},{label:'План ВПР',get:r=>fmtDate(r.planVPR)},{label:'ΣΔ заказч.',get:r=>r.sumDeltaZakazchika},{label:'ΣΔ исполн.',get:r=>r.sumDeltaIspolnitelya},{label:'Факт ВПР',get:r=>fmtDate(r.faktVPR)},{label:'Прогноз ВПР',get:r=>fmtDate(r.prognozVPR)},{label:'Резерв/Риск',get:r=>r.rezervRisk},{label:'Стоимость',get:r=>r.stoimost},{label:'Риск 0,1%',get:r=>r.risk01},{label:'Риск 0,5%',get:r=>r.risk05}],'Summary.csv'));
+document.getElementById('btnExportE1').addEventListener('click',()=>exportCSV(getIssuesFiltered(state.issuesE1,'e1FilterStatus','e1FilterTom','e1Search'),[{label:'#',get:r=>r.num},{label:'Название',get:r=>r.title},{label:'Статус',get:r=>r.status},{label:'Том',get:r=>r.tom},{label:'Ответственный',get:r=>r.responsible},{label:'Дата изм.',get:r=>r.dateChanged},{label:'Идентификатор',get:r=>r.identifier},{label:'Описание',get:r=>r.description}],'Issues_E1.csv'));
+document.getElementById('btnExportE2').addEventListener('click',()=>exportCSV(getIssuesFiltered(state.issuesE2,'e2FilterStatus','e2FilterTom','e2Search'),[{label:'#',get:r=>r.num},{label:'Название',get:r=>r.title},{label:'Статус',get:r=>r.status},{label:'Том',get:r=>r.tom},{label:'Ответственный',get:r=>r.responsible},{label:'Дата изм.',get:r=>r.dateChanged},{label:'Идентификатор',get:r=>r.identifier},{label:'Описание',get:r=>r.description}],'Issues_E2.csv'));
+document.getElementById('mainTabs').querySelectorAll('.tab').forEach(tab=>{tab.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));tab.classList.add('active');const panel=document.getElementById('tab-'+tab.dataset.tab);if(panel)panel.classList.add('active');if(tab.dataset.tab==='charts'&&!chartsRendered&&(state.rdData.length||state.issuesE1.length)){renderCharts();chartsRendered=true}})});
+['rdFilterEtap','rdFilterIter','rdFilterStatus','rdSearch'].forEach(id=>{document.getElementById(id).addEventListener('input',renderRdTable);document.getElementById(id).addEventListener('change',renderRdTable)});
+['sumFilterEtap','sumSearch'].forEach(id=>{document.getElementById(id).addEventListener('input',renderSumTable);document.getElementById(id).addEventListener('change',renderSumTable)});
+['e1FilterStatus','e1FilterTom','e1Search'].forEach(id=>{document.getElementById(id).addEventListener('input',renderE1Table);document.getElementById(id).addEventListener('change',renderE1Table)});
+['e2FilterStatus','e2FilterTom','e2Search'].forEach(id=>{document.getElementById(id).addEventListener('input',renderE2Table);document.getElementById(id).addEventListener('change',renderE2Table)});
+function setupAllSorts(){setupSort('rdTable',state.rdSort,renderRdTable);setupSort('sumTable',state.sumSort,renderSumTable);setupSort('e1Table',state.e1Sort,renderE1Table);setupSort('e2Table',state.e2Sort,renderE2Table)}
+function renderAll(){const hasData=state.rdData.length||state.sumData.length||state.issuesE1.length||state.issuesE2.length;document.getElementById('mainContent').style.display=hasData?'block':'none';document.getElementById('uploadPanel').style.display=hasData?'none':'block';if(!hasData)return;populateFilters();renderKPI();renderRdTable();renderSumTable();renderE1Table();renderE2Table();chartsRendered=false}
+async function init(){initTheme();await openDB();setupAllSorts();await loadFromCache();const cfg=loadConfig();if(cfg.autoRefreshInterval>0)setupAutoRefresh(cfg.autoRefreshInterval)}
+init();
+</script>
+</body>
+</html>
